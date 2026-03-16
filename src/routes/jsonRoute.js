@@ -10,6 +10,3 @@ router.put('/:id', controller.atualizar);
 router.delete('/:id', controller.deletar);
 
 export default router;
-
-// http://localhost.3000/json
-// http://localhost:3000/xml

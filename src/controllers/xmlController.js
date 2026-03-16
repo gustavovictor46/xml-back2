@@ -1,17 +1,15 @@
 import ExemploModel from '../models/ExemploModel.js';
-import { xmlToObj, sendXml } from '../utils/xmlHelper.js';
+import { xmlToObj, sendXml, objToXml } from '../utils/xmlHelper.js';
 
 export const criar = async (req, res) => {
     try {
         if (!req.body) {
             return sendXml(res, 400, { error: 'Corpo da requisição vazio. Envie os dados!' });
         }
-
         const { nome, estado, preco } = xmlToObj(req.body);
 
         if (!nome) return sendXml(res, 400, { error: 'O campo "nome" é obrigatório!' });
-        if (preco === undefined || preco === null)
-            return sendXml(res, 400, { error: 'O campo "preco" é obrigatório!' });
+        if (preco === undefined || preco === null) return sendXml(res, 400, { error: 'O campo "preco" é obrigatório!' });
 
         const exemplo = new ExemploModel({ nome, estado, preco: parseFloat(preco) });
         const data = await exemplo.criar();
@@ -31,7 +29,7 @@ export const buscarTodos = async (req, res) => {
             return sendXml(res, 200, { message: 'Nenhum registro encontrado.' });
         }
 
-        sendXml(res, 200, registros);
+        sendXml(res, 200, { data: registros });
     } catch (error) {
         console.error('Erro ao buscar:', error);
         sendXml(res, 500, { error: 'Erro ao buscar registros.' });
@@ -78,15 +76,13 @@ export const atualizar = async (req, res) => {
         const body = xmlToObj(req.body);
 
         if (body.nome !== undefined) exemplo.nome = body.nome;
-        if (body.estado !== undefined) exemplo.estado = body.estado;
+        if (body.estado !== undefined) exemplo.estado = body.estado === 'true' || body.estado === true;
         if (body.preco !== undefined) exemplo.preco = parseFloat(body.preco);
+
 
         const data = await exemplo.atualizar();
 
-        sendXml(res, 200, {
-            message: `O registro ${data.nome} foi atualizado com sucesso!`,
-            data,
-        });
+        sendXml( res, 200, { message: `O registro "${data.nome}" foi atualizado com sucesso!`, data });
     } catch (error) {
         console.error('Erro ao atualizar:', error);
         sendXml(res, 500, { error: 'Erro ao atualizar registro.' });
@@ -97,22 +93,19 @@ export const deletar = async (req, res) => {
     try {
         const { id } = req.params;
 
-        if (isNaN(id)) return sendXml(res, 400, { error: 'ID inválido.' });
+        if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
         const exemplo = await ExemploModel.buscarPorId(parseInt(id));
 
         if (!exemplo) {
-            return sendXml(res, 404, { error: 'Registro não encontrado para deletar.' });
+            return res.status(404).json({ error: 'Registro não encontrado para deletar.' });
         }
 
         await exemplo.deletar();
 
-        sendXml(res, 200, {
-            message: `O registro ${exemplo.nome} foi deletado com sucesso!`,
-            deletado: exemplo,
-        });
+        res.json({ message: `O registro "${exemplo.nome}" foi deletado com sucesso!`, deletado: exemplo });
     } catch (error) {
         console.error('Erro ao deletar:', error);
-        sendXml(res, 500, { error: 'Erro ao deletar registro.' });
+        res.status(500).json({ error: 'Erro ao deletar registro.' });
     }
 };
